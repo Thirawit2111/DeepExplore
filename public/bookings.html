@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>รายการจองทั้งหมด — Deep Explore</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- Navbar ใช้ร่วมกันทั้ง 3 หน้า -->
+  <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+          <circle cx="15" cy="15" r="13" fill="none" stroke="#5cf2d6" stroke-width="2"/>
+          <circle cx="15" cy="15" r="6" fill="#ffb454"/>
+        </svg>
+        DEEP EXPLORE
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-label="Menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="nav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+          <li class="nav-item"><a class="nav-link" href="index.html">หน้าแรก</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#packages">แพ็กเกจ</a></li>
+          <li class="nav-item"><a class="nav-link active" href="bookings.html">รายการจอง</a></li>
+          <li class="nav-item"><a class="nav-link" href="booking-form.html">จอง / แก้ไขทริป</a></li>
+          <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+            <a class="btn btn-dive btn-sm" href="booking-form.html">
+              <i class="bi bi-plus-circle me-1"></i>เพิ่มการจองใหม่
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="container page-header">
+      <!-- Page Title & Action -->
+      <div class="row align-items-center g-3 mb-4">
+        <div class="col-md-8 col-12">
+          <h1 class="sec-title mb-1"><i class="bi bi-journal-check text-info me-2"></i>รายการจองทริปดำน้ำ</h1>
+          <p class="mb-0 opacity-75">ข้อมูลทั้งหมดดึงจากฐานข้อมูล MongoDB แบบเรียลไทม์ สามารถค้นหา แก้ไข และลบได้</p>
+        </div>
+        <div class="col-md-4 col-12 text-md-end">
+          <a href="booking-form.html" class="btn btn-dive">
+            <i class="bi bi-plus-lg me-1"></i>เพิ่มการจองใหม่
+          </a>
+        </div>
+      </div>
+
+      <!-- Alert Banner -->
+      <div id="statusAlert" class="alert d-none" role="alert"></div>
+
+      <!-- Summary Stats (Bootstrap Grid) -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-4 col-12">
+          <div class="glass stat-card">
+            <div class="stat-label"><i class="bi bi-receipt me-1"></i>จำนวนรายการจอง</div>
+            <div class="stat-value" id="statCount">0</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-12">
+          <div class="glass stat-card">
+            <div class="stat-label"><i class="bi bi-people me-1"></i>ผู้เดินทางรวม (คน)</div>
+            <div class="stat-value" id="statPeople">0</div>
+          </div>
+        </div>
+        <div class="col-md-4 col-12">
+          <div class="glass stat-card">
+            <div class="stat-label"><i class="bi bi-cash-stack me-1"></i>ยอดจองรวม (ไม่รวมที่ยกเลิก)</div>
+            <div class="stat-value amber" id="statRevenue">฿0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Search Bar (JavaScript + DOM) -->
+      <div class="glass p-3 p-md-4 mb-4 form-dark">
+        <div class="row g-3 align-items-end">
+          <div class="col-lg-5 col-md-6 col-12">
+            <label class="form-label small" for="searchInput">ค้นหา (รหัสการจอง / ชื่อผู้จอง / อีเมล)</label>
+            <div class="input-group">
+              <span class="input-group-text bg-transparent text-info border-secondary"><i class="bi bi-search"></i></span>
+              <input type="text" class="form-control" id="searchInput" placeholder="พิมพ์คำค้นหา...">
+            </div>
+          </div>
+          <div class="col-lg-3 col-md-6 col-12">
+            <label class="form-label small" for="filterPackage">แพ็กเกจ</label>
+            <select class="form-select" id="filterPackage">
+              <option value="All">ทุกแพ็กเกจ</option>
+              <option value="Ocean Explorer · 100 m">Ocean Explorer · 100 m</option>
+              <option value="Deep Explorer · 1,000 m">Deep Explorer · 1,000 m</option>
+              <option value="Abyss Explorer · 4,000 m">Abyss Explorer · 4,000 m</option>
+              <option value="Challenger Mission · 10,000 m">Challenger Mission · 10,000 m</option>
+            </select>
+          </div>
+          <div class="col-lg-2 col-md-6 col-12">
+            <label class="form-label small" for="filterStatus">สถานะ</label>
+            <select class="form-select" id="filterStatus">
+              <option value="All">ทุกสถานะ</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Pending">Pending</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div class="col-lg-2 col-md-6 col-12 d-grid">
+            <button class="btn btn-cyan-outline" id="btnRefresh" type="button">
+              <i class="bi bi-arrow-clockwise me-1"></i>รีเฟรช
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Spinner -->
+      <div id="loadingBox" class="text-center py-5">
+        <div class="spinner-border text-info" role="status"></div>
+        <p class="mt-3 opacity-75">กำลังโหลดข้อมูลการจองจาก MongoDB...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyBox" class="glass p-5 text-center d-none">
+        <i class="bi bi-inbox text-info" style="font-size: 3rem;"></i>
+        <h2 class="fs-4 mt-3">ยังไม่มีรายการจองที่ตรงกับเงื่อนไข</h2>
+        <p class="opacity-75 mb-4">ลองเปลี่ยนตัวกรอง หรือเพิ่มรายการจองใหม่ได้เลย</p>
+        <a href="booking-form.html" class="btn btn-dive">เพิ่มการจองใหม่</a>
+      </div>
+
+      <!-- Bookings Grid -->
+      <div id="bookingsGrid" class="row g-4 pb-5"></div>
+    </div>
+  </main>
+
+  <footer class="text-center">
+    <div class="container">
+      Full Stack Mini Project · <a href="https://www.pim.ac.th" target="_blank" rel="noopener">Panyapiwat Institute of Management</a><br>
+      © 2026 Deep Explore (Node.js + Express + MongoDB)
+    </div>
+  </footer>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content p-2">
+        <div class="modal-header border-0">
+          <h2 class="modal-title fs-5 text-danger"><i class="bi bi-exclamation-triangle me-2"></i>ยืนยันการลบรายการจอง</h2>
+          <button class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">คุณต้องการลบรายการจองนี้ใช่หรือไม่? (ข้อมูลจะถูกลบออกจาก MongoDB ทันที)</p>
+          <div class="p-3 rounded" style="background: rgba(255,255,255,0.06);" id="deleteSummary"></div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-ghost btn-sm" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="button" class="btn btn-danger rounded-pill px-4" id="confirmDeleteBtn">ยืนยันการลบ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Depth Meter -->
+  <div id="depth"><i class="bi bi-arrow-down-circle"></i> <span id="dm">0</span> m · <span id="dz">Sunlight zone</span></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="main.js"></script>
+  <script src="bookings.js"></script>
+</body>
+</html>
