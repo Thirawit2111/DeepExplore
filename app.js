@@ -20,6 +20,33 @@ app.use(express.urlencoded({ extended: true }));
 // ให้บริการไฟล์หน้าเว็บ (HTML, CSS, JS, รูปภาพ) จากโฟลเดอร์ public
 app.use(express.static(path.join(__dirname, 'public')));
 
+// ฟังก์ชันเชื่อมต่อ MongoDB แบบ Cache (ใช้ได้ทั้ง Local และ Vercel Serverless)
+let dbConnectPromise = null;
+async function connectDB() {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+  if (!dbConnectPromise) {
+    dbConnectPromise = mongoose
+      .connect(MONGO_URI, { serverSelectionTimeoutMS: 10000 })
+      .catch((err) => {
+        dbConnectPromise = null;
+        throw err;
+      });
+  }
+  return dbConnectPromise;
+}
+
+// ตรวจสอบการเชื่อมต่อ MongoDB ก่อนเข้า API ทุกครั้ง
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    res.status(500).json({ error: 'ไม่สามารถเชื่อมต่อฐานข้อมูล MongoDB ได้', detail: err.message });
+  }
+});
+
 // ฟังก์ชันช่วยสร้างรหัสการจอง เช่น DE-7K4M9P
 function generateBookingCode() {
   return 'DE-' + Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -190,10 +217,10 @@ app.delete('/api/bookings/:id', async (req, res) => {
   }
 });
 
-// เชื่อมต่อ MongoDB แล้วจึงเปิด Express Server
+// เชื่อมต่อ MongoDB แล้วจึงเปิด Express Server (สำหรับการรันแบบ Local)
 async function startServer() {
   try {
-    await mongoose.connect(MONGO_URI);
+    await connectDB();
     console.log('✅ Connected to MongoDB:', MONGO_URI.replace(/\/\/([^:]+):([^@]+)@/, '//$1:****@'));
     app.listen(PORT, () => {
       console.log(`🚀 Deep Explore server running at http://localhost:${PORT}`);
@@ -208,4 +235,4 @@ if (require.main === module) {
   startServer();
 }
 
-module.exports = { app, startServer };
+module.exports = app;
